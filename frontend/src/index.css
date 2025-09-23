@@ -1,3 +1,26 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+<<<<<<< HEAD
+=======
+
+/* Global base reset */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* Body defaults */
+body {
+  font-family: 'Inter', sans-serif; /* or whatever you set in tailwind.config.js */
+  background-color: #f9fafb; /* matches bg-gray-50 */
+  color: #111827; /* matches text-gray-900 */
+}
+
+/* Remove any leftover boilerplate from Vite */
+#root {
+  display: block;   /* Ensures no flex/center overrides */
+  text-align: left; /* Prevents auto centering */
+}
+>>>>>>> 952163d2a5d54ffdb363c11cf973cfb8d89a427e
