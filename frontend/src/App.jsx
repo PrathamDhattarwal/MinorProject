@@ -23,8 +23,4 @@ export default function App() {
       </div>
     </Router>
   );
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> 952163d2a5d54ffdb363c11cf973cfb8d89a427e
