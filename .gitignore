@@ -1,0 +1,17 @@
+# Frontend dependencies
+frontend/node_modules/
+
+# Frontend build
+frontend/dist/
+frontend/build/
+
+# Python virtual environment
+backend/venv/
+__pycache__/
+
+# Environment files
+*.env
+
+# IDE/editor files
+.vscode/
+.idea/
