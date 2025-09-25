@@ -14,7 +14,7 @@ export default function Navbar() {
           <Link to="/" className="text-gray-700 hover:text-indigo-600">
             Home
           </Link>
-          <Link to="/candidate" className="text-gray-700 hover:text-indigo-600">
+          <Link to="/candidate/auth" className="text-gray-700 hover:text-indigo-600">
             Candidates
           </Link>
           <Link to="/employer" className="text-gray-700 hover:text-indigo-600">
