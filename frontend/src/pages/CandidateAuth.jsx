@@ -3,6 +3,14 @@ import { useNavigate } from "react-router-dom";
 
 const API_URL = "http://127.0.0.1:8000/auth";
 
+useEffect(() => {
+  const token = localStorage.getItem("token");
+  if (token) {
+    navigate("/candidate"); 
+  }
+}, [navigate]);
+
+
 export default function CandidateAuth() {
   const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
@@ -44,9 +52,11 @@ export default function CandidateAuth() {
 
       if (isLogin) {
         localStorage.setItem("token", data.access_token);
-        navigate("/candidate"); // candidate dashboard
+        // Hard redirect ensures ProtectedRoute kicks in
+        window.location.href = "/candidate";
       } else {
-        setIsLogin(true); // switch back to login after registration
+        alert("Registration successful! Please log in.");
+        setIsLogin(true);
       }
     } catch (err) {
       setError(err.message);
