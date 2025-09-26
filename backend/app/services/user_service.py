@@ -1,50 +1,32 @@
-from app.database import db
+from app.database import get_db
 from app.models.user import UserCreate
-from app.core.security import hash_password, verify_password
-from bson import ObjectId
+from passlib.hash import bcrypt
 from datetime import datetime
 
-# Convert Mongo document to dict with string ID
-def user_helper(user) -> dict:
-    return {
-        "id": str(user["_id"]),
-        "name": user["name"],
-        "email": user["email"],
-        "role": user["role"],
-        "created_at": user["created_at"],
-        "password_hash": user["password_hash"],  # internal use only
-    }
-
-# Create new user
 async def create_user(user: UserCreate):
+    db = get_db()
     existing = await db.users.find_one({"email": user.email})
     if existing:
-        return None  # email already exists
+        raise ValueError("User already exists")
 
-    hashed = hash_password(user.password)
-    new_user = {
+    hashed_pw = bcrypt.hash(user.password)
+    user_dict = {
         "name": user.name,
         "email": user.email,
-        "password_hash": hashed,
+        "password": hashed_pw,
         "role": user.role,
-        "created_at": datetime.utcnow(),
+        "created_at": datetime.utcnow()
     }
-    result = await db.users.insert_one(new_user)
-    created_user = await db.users.find_one({"_id": result.inserted_id})
-    return user_helper(created_user)
+    result = await db.users.insert_one(user_dict)
+    return {**user_dict, "_id": str(result.inserted_id)}
 
-# Fetch user by email
 async def get_user_by_email(email: str):
-    user = await db.users.find_one({"email": email})
-    if user:
-        return user_helper(user)
-    return None
+    db = get_db()
+    return await db.users.find_one({"email": email})
 
-# Authenticate user
 async def authenticate_user(email: str, password: str):
+    db = get_db()
     user = await db.users.find_one({"email": email})
-    if not user:
+    if not user or not bcrypt.verify(password, user["password"]):
         return None
-    if not verify_password(password, user["password_hash"]):
-        return None
-    return user_helper(user)
+    return user

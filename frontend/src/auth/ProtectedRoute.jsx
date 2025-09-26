@@ -5,7 +5,7 @@ import { AuthContext } from "./AuthContext";
 export default function ProtectedRoute({ children }) {
   const { token } = useContext(AuthContext);
   if (!token) {
-    return <Navigate to="/candidate/login" replace />;
+    return <Navigate to="/candidate/auth" replace />;
   }
   return children;
 }

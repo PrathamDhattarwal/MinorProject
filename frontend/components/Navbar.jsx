@@ -1,6 +1,10 @@
 import { Link } from "react-router-dom";
+import { useContext } from "react";
+import { AuthContext } from "../src/auth/AuthContext";
 
 export default function Navbar() {
+  const { token, logout } = useContext(AuthContext);
+
   return (
     <nav className="bg-white shadow fixed w-full top-0 left-0 z-50">
       <div className="w-full px-8 py-4 flex items-center justify-between">
@@ -17,15 +21,22 @@ export default function Navbar() {
           <Link to="/candidate/auth" className="text-gray-700 hover:text-indigo-600">
             Candidates
           </Link>
-          <Link to="/employer" className="text-gray-700 hover:text-indigo-600">
+          <Link to="/employer/auth" className="text-gray-700 hover:text-indigo-600">
             Employers
           </Link>
-          <Link
-            to="/institution"
-            className="text-gray-700 hover:text-indigo-600"
-          >
+          <Link to="/institution/auth" className="text-gray-700 hover:text-indigo-600">
             Institutions
           </Link>
+
+          {/* Logout button (only if logged in) */}
+          {token && (
+            <button
+              onClick={logout}
+              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition"
+            >
+              Logout
+            </button>
+          )}
         </div>
       </div>
     </nav>

@@ -15,13 +15,13 @@ export default function Home() {
         </p>
         <div className="mt-8 flex justify-center gap-6">
           <Link
-            to="/candidate"
+            to="/candidate/auth"
             className="px-6 py-3 bg-primary text-white rounded-lg shadow hover:bg-primary/90 transition duration-200"
           >
             For Candidates
           </Link>
           <Link
-            to="/employer"
+            to="/employer/auth"
             className="px-6 py-3 bg-gray-200 text-dark rounded-lg hover:bg-gray-300 transition duration-200"
           >
             For Employers
@@ -96,7 +96,7 @@ export default function Home() {
         </p>
         <div className="mt-8">
           <Link
-            to="/candidate"
+            to="/candidate/auth"
             className="px-8 py-3 bg-primary text-white rounded-lg shadow hover:bg-primary/90 transition duration-200"
           >
             Get Started

@@ -12,7 +12,7 @@ export default function CandidatePage() {
       {/* Header */}
       <section className="text-center mb-12">
         <h1 className="text-3xl md:text-4xl font-heading font-bold text-dark">
-          Candidate Dashboard
+          Welcome Candidate Dashboard
         </h1>
         <p className="mt-4 text-gray-600">
           Upload your resume, track your skills, and discover job matches.

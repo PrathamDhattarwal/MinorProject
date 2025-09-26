@@ -4,11 +4,10 @@ export default function InstitutionPage() {
       {/* Header */}
       <section className="text-center mb-12">
         <h1 className="text-3xl md:text-4xl font-heading font-bold text-dark">
-          Institution Dashboard
+          Welcome Institution Dashboard
         </h1>
         <p className="mt-4 text-gray-600">
-          Gain placement insights, track student outcomes, and detect skill
-          gaps.
+          Gain placement insights, track student outcomes, and detect skill gaps.
         </p>
       </section>
 
