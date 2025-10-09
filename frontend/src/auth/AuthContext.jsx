@@ -5,48 +5,64 @@ export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const navigate = useNavigate();
+
+  // token from localStorage (persist across refresh)
   const [token, setToken] = useState(() => localStorage.getItem("token"));
+  // user object { role, name } or null
   const [user, setUser] = useState(() => {
     const role = localStorage.getItem("role");
     const name = localStorage.getItem("name");
     return role ? { role, name } : null;
   });
 
-  // Validate token / fetch fresh user info when token changes
+  // loading indicates we're validating token (prevents flashes)
+  const [loading, setLoading] = useState(false);
+
+  // Validate token with backend /auth/me whenever token changes
   useEffect(() => {
     if (!token) {
       setUser(null);
+      setLoading(false);
       return;
     }
 
+    setLoading(true);
     (async () => {
       try {
         const res = await fetch("http://127.0.0.1:8000/auth/me", {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) {
-          // token invalid/expired -> logout
-          setToken(null);
-          setUser(null);
+          // invalid token => clear
           localStorage.removeItem("token");
           localStorage.removeItem("role");
           localStorage.removeItem("name");
+          setToken(null);
+          setUser(null);
+          setLoading(false);
           return;
         }
         const data = await res.json();
-        // backend /auth/me may return role/name — fallback to localStorage if missing
         const role = data.role || localStorage.getItem("role");
         const name = data.name || localStorage.getItem("name");
         setUser({ role, name });
+        // ensure localStorage sync
         if (role) localStorage.setItem("role", role);
         if (name) localStorage.setItem("name", name);
+        setLoading(false);
       } catch (err) {
         console.error("Auth validation failed:", err);
+        localStorage.removeItem("token");
+        localStorage.removeItem("role");
+        localStorage.removeItem("name");
+        setToken(null);
+        setUser(null);
+        setLoading(false);
       }
     })();
   }, [token]);
 
-  // call this on successful login
+  // call this after successful login
   const login = (newToken, role = null, name = null) => {
     localStorage.setItem("token", newToken);
     setToken(newToken);
@@ -70,7 +86,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ token, user, login, logout }}>
+    <AuthContext.Provider value={{ token, user, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

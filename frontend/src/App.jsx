@@ -1,25 +1,25 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import Home from "./pages/Home";
-import Candidate from "./pages/CandidatePage";
-import Employer from "./pages/EmployerPage";
-import Institution from "./pages/InstitutionPage";
+import CandidatePage from "./pages/CandidatePage";
+import EmployerPage from "./pages/EmployerPage";
+import InstitutionPage from "./pages/InstitutionPage";
 import CandidateAuth from "./pages/CandidateAuth";
 import EmployerAuth from "./pages/EmployerAuth";
 import InstitutionAuth from "./pages/InstitutionAuth";
-import { AuthProvider } from "./auth/AuthContext"; 
 import ProtectedRoute from "./auth/ProtectedRoute";
+import { AuthProvider } from "./auth/AuthContext";
 
 export default function App() {
   return (
-    <Router>
-      {/* ✅ Wrap everything in AuthProvider */}
+    <BrowserRouter>
       <AuthProvider>
         <div className="min-h-screen flex flex-col bg-gray-50">
           <Navbar />
           <main className="flex-grow mt-20">
             <Routes>
+              {/* Public route */}
               <Route path="/" element={<Home />} />
 
               {/* Candidate */}
@@ -27,8 +27,8 @@ export default function App() {
               <Route
                 path="/candidate"
                 element={
-                  <ProtectedRoute>
-                    <Candidate />
+                  <ProtectedRoute role="candidate">
+                    <CandidatePage />
                   </ProtectedRoute>
                 }
               />
@@ -38,8 +38,8 @@ export default function App() {
               <Route
                 path="/employer"
                 element={
-                  <ProtectedRoute>
-                    <Employer />
+                  <ProtectedRoute role="employer">
+                    <EmployerPage />
                   </ProtectedRoute>
                 }
               />
@@ -49,8 +49,8 @@ export default function App() {
               <Route
                 path="/institution"
                 element={
-                  <ProtectedRoute>
-                    <Institution />
+                  <ProtectedRoute role="institution">
+                    <InstitutionPage />
                   </ProtectedRoute>
                 }
               />
@@ -59,6 +59,6 @@ export default function App() {
           <Footer />
         </div>
       </AuthProvider>
-    </Router>
+    </BrowserRouter>
   );
 }
