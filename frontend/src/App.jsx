@@ -8,12 +8,13 @@ import Institution from "./pages/InstitutionPage";
 import CandidateAuth from "./pages/CandidateAuth";
 import EmployerAuth from "./pages/EmployerAuth";
 import InstitutionAuth from "./pages/InstitutionAuth";
-import { AuthProvider } from "./auth/AuthContext";
+import { AuthProvider } from "./auth/AuthContext"; 
 import ProtectedRoute from "./auth/ProtectedRoute";
 
 export default function App() {
   return (
     <Router>
+      {/* ✅ Wrap everything in AuthProvider */}
       <AuthProvider>
         <div className="min-h-screen flex flex-col bg-gray-50">
           <Navbar />

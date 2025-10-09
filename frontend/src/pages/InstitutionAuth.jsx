@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useContext } from "react";
+import { AuthContext } from "../auth/AuthContext";
 
 const API_URL = "http://127.0.0.1:8000/auth";
 
 export default function InstitutionAuth() {
+  const navigate = useNavigate();
+  const { login } = useContext(AuthContext);
+
   const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
-  const navigate = useNavigate();
 
   const toggleForm = () => {
     setIsLogin(!isLogin);
@@ -43,7 +47,7 @@ export default function InstitutionAuth() {
       const data = await res.json();
 
       if (isLogin) {
-        localStorage.setItem("token", data.access_token);
+        login(data.access_token, "institution");
         navigate("/institution");
       } else {
         setIsLogin(true);
