@@ -1,19 +1,21 @@
-# --- Core ---
-fastapi==0.115.0
-uvicorn[standard]==0.30.6
-pydantic==2.11.1
-pydantic-settings==2.4.0
+# Core Framework
+fastapi==0.115.2
+uvicorn==0.30.6
+
+# Database (MongoDB with Motor)
+motor==3.5.1
+pymongo==4.8.0
+
+# Authentication & Security
+python-jose==3.3.0
+passlib==1.7.4
+bcrypt==4.2.0
+PyJWT==2.9.0
+
+# Configuration & Environment
+pydantic==2.8.2
+pydantic-settings==2.5.2
 python-dotenv==1.0.1
 
-# --- Database ---
-motor==3.6.0
-pymongo
-
-# --- Authentication / Security ---
-passlib[bcrypt]==1.7.4
-bcrypt==3.2.2
-pyjwt==2.9.0
-
-# --- Optional / Future use ---
-python-multipart==0.0.9   # for file uploads (resume upload feature)
-email-validator==2.2.0    # for validating email addresses
+# Optional (for type checking / IDE support)
+typing-extensions==4.12.2
