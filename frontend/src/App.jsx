@@ -17,7 +17,7 @@ export default function App() {
       <AuthProvider>
         <div className="min-h-screen flex flex-col bg-gray-50">
           <Navbar />
-          <main className="flex-grow mt-20">
+          <main className="flex-grow mt-16">
             <Routes>
               {/* Public route */}
               <Route path="/" element={<Home />} />
