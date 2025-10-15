@@ -1,5 +1,5 @@
 from app.database import get_db
-from app.models.user import UserCreate
+from app.models.user_model import UserCreate
 from passlib.hash import bcrypt
 from datetime import datetime
 

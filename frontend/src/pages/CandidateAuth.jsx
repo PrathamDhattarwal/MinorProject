@@ -48,6 +48,7 @@ export default function CandidateAuth() {
 
       if (isLogin) {
         localStorage.setItem("token", data.access_token);
+        localStorage.setItem("email", formData.email);
         window.location.href = "/candidate";
       } else {
         alert("Registration successful! Please log in.");

@@ -1,26 +1,44 @@
-from pydantic import BaseModel, EmailStr
-from typing import Optional
-from datetime import datetime
+from fastapi import APIRouter, HTTPException
+from app.database import get_db
+from app.models.user_model import UserOut
+from bson import ObjectId
 
-# Input schema for registration
-class UserCreate(BaseModel):
-    name: str
-    email: EmailStr
-    password: str
-    role: str  # candidate | employer | institution
+router = APIRouter()
 
-# Input schema for login
-class UserLogin(BaseModel):
-    email: EmailStr
-    password: str
 
-# Output schema
-class UserOut(BaseModel):
-    id: str
-    name: str
-    email: EmailStr
-    role: str
-    created_at: datetime
+@router.get("/{email}", response_model=UserOut)
+async def get_user_by_email(email: str):
+    """
+    Fetch a user's details by email.
+    """
+    db = get_db()
+    user = await db.users.find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user["id"] = str(user["_id"])
+    return user
 
-    class Config:
-        orm_mode = True
+
+@router.get("/id/{user_id}", response_model=UserOut)
+async def get_user_by_id(user_id: str):
+    """
+    Fetch a user's details by ID.
+    """
+    db = get_db()
+    user = await db.users.find_one({"_id": ObjectId(user_id)})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user["id"] = str(user["_id"])
+    return user
+
+
+@router.put("/{email}")
+async def update_user_profile(email: str, data: dict):
+    """
+    Update a user's profile details by email.
+    """
+    db = get_db()
+    result = await db.users.update_one({"email": email}, {"$set": data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "Profile updated successfully"}

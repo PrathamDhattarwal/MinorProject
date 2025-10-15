@@ -9,6 +9,7 @@ import CandidateAuth from "./pages/CandidateAuth";
 import EmployerAuth from "./pages/EmployerAuth";
 import InstitutionAuth from "./pages/InstitutionAuth";
 import ProtectedRoute from "./auth/ProtectedRoute";
+import JobsPortal from "./pages/JobsPortal";
 import { AuthProvider } from "./auth/AuthContext";
 
 export default function App() {
@@ -54,6 +55,7 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="/jobs-portal" element={<JobsPortal />} />
             </Routes>
           </main>
           <Footer />

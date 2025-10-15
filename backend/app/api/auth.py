@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Request
-from app.models.user import UserCreate, UserLogin
+from app.models.user_model import UserCreate, UserLogin
 from app.services.user_service import create_user, authenticate_user, get_user_by_email
 from datetime import datetime, timedelta
 import jwt

@@ -1,197 +1,373 @@
-import { useState, useEffect } from "react";
-import { Camera } from "lucide-react"; // For the edit icon
+import { useEffect, useState } from "react";
+import CandidateSidebar from "./CandidateSidebar";
+
+const API_URL = "http://127.0.0.1:8000";
 
 export default function CandidatePage() {
-  const [user, setUser] = useState({ name: "", email: "" });
-  const [profile, setProfile] = useState({
-    address: "",
-    institution: "",
-    resume: null,
-    skills: "",
-    profilePhoto: null,
-    profilePhotoPreview: null,
-  });
+  const [profile, setProfile] = useState(null);
+  const [activeTab, setActiveTab] = useState("resumes");
+  const [selectedResume, setSelectedResume] = useState("");
+  const [selectedJob, setSelectedJob] = useState("");
+  const [matchResult, setMatchResult] = useState(null);
+
+  const email = localStorage.getItem("email");
+
+  // Fetch profile
+  const fetchProfile = async () => {
+    if (!email) return;
+    try {
+      const res = await fetch(`${API_URL}/profile/get?email=${email}`);
+      const data = await res.json();
+      if (res.ok) setProfile(data);
+      else console.error("Profile fetch error:", data.detail);
+    } catch (err) {
+      console.error("Fetch error:", err);
+    }
+  };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      fetch("http://127.0.0.1:8000/auth/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          setUser({
-            name: data.name || "Candidate Name",
-            email: data.email || "example@email.com",
-          });
-        })
-        .catch(() => console.log("Error fetching user details"));
-    }
+    fetchProfile();
   }, []);
 
-  const handleProfileChange = (e) => {
-    const { name, value, files } = e.target;
-    if (name === "resume") {
-      setProfile({ ...profile, resume: files[0] });
-    } else if (name === "profilePhoto" && files[0]) {
-      const photoFile = files[0];
-      const previewURL = URL.createObjectURL(photoFile);
-      setProfile({ ...profile, profilePhoto: photoFile, profilePhotoPreview: previewURL });
-    } else {
-      setProfile({ ...profile, [name]: value });
+  const triggerRefresh = () => fetchProfile();
+
+  const handleMatch = async () => {
+    if (!selectedResume || !selectedJob) {
+      alert("Please select both resume and job.");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/jobs/match`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          resume_name: selectedResume,
+          job_id: selectedJob,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Match failed");
+      }
+
+      const result = data.result || data; // Support both wrapped/unwrapped responses
+
+      setMatchResult({
+        score: result.score ?? 0,
+        matched: result.matched || result.matched_skills || [],
+        missing: result.missing || result.missing_skills || [],
+      });
+
+      alert("Resume matched successfully!");
+    } catch (err) {
+      console.error("Error matching job:", err);
     }
   };
 
-  const handleProfileSave = () => {
-    alert("Profile details saved successfully! (Backend integration pending)");
-  };
+  if (!profile) return <div className="pt-32 text-center">Loading...</div>;
+
+  const resumes = profile.resumes || [];
+  const bookmarks = profile.bookmarks || [];
+  const summary = profile.last_match || {};
 
   return (
-    <div className="pt-24 px-4 md:px-10 lg:px-20 bg-gray-50 min-h-screen flex gap-6">
-      {/* LEFT SIDEBAR */}
-      <aside className="w-1/4 bg-white shadow-md rounded-2xl p-6 sticky top-24 self-start h-fit">
-        <div className="flex flex-col items-center mb-6">
-          {/* Profile Photo Container */}
-          <div className="relative w-32 h-32">
-            <img
-              src={
-                profile.profilePhotoPreview ||
-                "https://www.w3schools.com/howto/img_avatar.png"
-              }
-              alt="Profile"
-              className="w-full h-full object-cover rounded-full border-4 border-indigo-500 shadow-md"
-            />
-            <label
-              htmlFor="profilePhoto"
-              className="absolute bottom-1 right-1 bg-indigo-600 p-2 rounded-full cursor-pointer hover:bg-indigo-700 transition"
-            >
-              <Camera size={18} className="text-white" />
-              <input
-                type="file"
-                id="profilePhoto"
-                name="profilePhoto"
-                accept="image/*"
-                onChange={handleProfileChange}
-                className="hidden"
-              />
-            </label>
+    <div className="pt-24 px-4 md:px-6 max-w-[1500px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-6">
+      {/* --- Sidebar --- */}
+      <div className="col-span-12 md:col-span-3">
+        <CandidateSidebar profile={profile} onUpdated={triggerRefresh} />
+      </div>
+
+      {/* --- Main Dashboard --- */}
+      <div className="col-span-12 md:col-span-7">
+        <div className="bg-white shadow-md rounded-2xl p-6">
+          <h1 className="text-2xl md:text-3xl font-heading font-bold text-dark mb-6">
+            {profile?.name ? `Welcome, ${profile.name}` : "Welcome"}
+          </h1>
+
+          {/* Tabs */}
+          <div className="flex flex-wrap gap-3 mb-6">
+            {["resumes", "match", "gaps"].map((tab) => (
+              <button
+                key={tab}
+                className={`px-4 py-2 rounded-lg transition font-medium ${
+                  activeTab === tab
+                    ? "bg-indigo-600 text-white"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
+                onClick={() => {
+                  setActiveTab(tab);
+                  setMatchResult(null);
+                }}
+              >
+                {tab === "resumes"
+                  ? "Resumes"
+                  : tab === "match"
+                  ? "Job Match"
+                  : "Skill Gaps"}
+              </button>
+            ))}
           </div>
 
-          <h2 className="mt-4 text-xl font-semibold text-gray-800">
-            {user.name || "Candidate Name"}
+          {/* --- Tabs Content --- */}
+          {activeTab === "resumes" && (
+            <div>
+              <h2 className="text-xl font-semibold text-indigo-600 mb-3">
+                Upload your resumes
+              </h2>
+              {resumes.length === 0 ? (
+                <p className="text-gray-600 mb-4">
+                  No resumes uploaded yet. Add your first one below.
+                </p>
+              ) : (
+                <div className="space-y-3 mb-6">
+                  {resumes.map((r) => (
+                    <div
+                      key={r.filename}
+                      className="border rounded-lg p-4 flex justify-between items-start hover:bg-gray-50"
+                    >
+                      <div className="max-w-[75%]">
+                        <div className="font-semibold text-gray-800 break-words">
+                          {r.original_name || r.filename}
+                        </div>
+                        <div className="text-sm text-gray-500 mt-1">
+                          {r.description || "No description added"}
+                        </div>
+                        {r.score !== null && (
+                          <div className="text-sm text-green-600 mt-1 font-medium">
+                            ATS Score: {r.score}%
+                          </div>
+                        )}
+                      </div>
+                      <a
+                        href={`${API_URL}/uploads/resumes/${r.filename}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-1 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700 transition"
+                      >
+                        View
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Upload form */}
+              <form
+                className="space-y-4"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const file = e.target.resume.files[0];
+                  const desc = e.target.description.value;
+                  if (!file) return alert("Select a file");
+                  const formData = new FormData();
+                  formData.append("email", email);
+                  formData.append("description", desc);
+                  formData.append("resume", file);
+                  const res = await fetch(`${API_URL}/resume/upload`, {
+                    method: "POST",
+                    body: formData,
+                  });
+                  const data = await res.json();
+                  if (res.ok) {
+                    alert("Uploaded successfully");
+                    e.target.reset();
+                    triggerRefresh();
+                  } else alert(data.detail || "Upload failed");
+                }}
+              >
+                <input
+                  type="file"
+                  name="resume"
+                  accept=".pdf,.docx"
+                  className="border rounded p-2 w-full"
+                />
+                <input
+                  type="text"
+                  name="description"
+                  placeholder="Description (optional)"
+                  className="border rounded p-2 w-full"
+                />
+                <button
+                  type="submit"
+                  className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+                >
+                  Upload Resume
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* --- Job Match Section --- */}
+          {activeTab === "match" && (
+            <div>
+              <h2 className="text-xl font-semibold text-indigo-600 mb-4">
+                Job Matching
+              </h2>
+
+              <div className="flex flex-col gap-4 mb-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Select Resume
+                  </label>
+                  <select
+                    className="w-full border rounded-lg px-3 py-2"
+                    value={selectedResume}
+                    onChange={(e) => setSelectedResume(e.target.value)}
+                  >
+                    <option value="">-- Select Resume --</option>
+                    {resumes.map((r) => (
+                      <option key={r.filename} value={r.filename}>
+                        {r.original_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Select Job
+                  </label>
+                  <select
+                    className="w-full border rounded-lg px-3 py-2"
+                    value={selectedJob}
+                    onChange={(e) => setSelectedJob(e.target.value)}
+                  >
+                    <option value="">-- Select Bookmarked Job --</option>
+                    {bookmarks.map((job) => (
+                      <option key={job.job_id} value={job.job_id}>
+                        {job.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button
+                onClick={handleMatch}
+                className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+              >
+                Run Match
+              </button>
+
+              {matchResult && (
+                <div className="mt-6 bg-gray-50 border rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                    Match Result
+                  </h3>
+
+                  <p className="text-gray-600">
+                    ATS Score:{" "}
+                    <span className="font-semibold text-indigo-600">
+                      {matchResult.score ?? "N/A"}%
+                    </span>
+                  </p>
+
+                  <p className="mt-2 text-gray-700">
+                    Matched Skills:{" "}
+                    <span className="text-green-600">
+                      {(matchResult.matched || []).join(", ") || "None"}
+                    </span>
+                  </p>
+
+                  <p className="mt-1 text-gray-700">
+                    Missing Skills:{" "}
+                    <span className="text-red-600">
+                      {(matchResult.missing || []).join(", ") || "None"}
+                    </span>
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* --- ATS Summary Tile --- */}
+        <div className="bg-white shadow-md rounded-2xl p-6 mt-6">
+          <h2 className="text-lg font-semibold text-indigo-600 mb-3">
+            ATS Summary
           </h2>
-          <p className="text-sm text-gray-600">{user.email || "example@email.com"}</p>
+          {resumes.length === 0 ? (
+            <p className="text-gray-600">
+              Upload resumes to see your ATS analysis summary.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {resumes.map((r) => (
+                <div key={r.filename} className="border rounded-lg p-4">
+                  <div className="font-medium text-gray-800">
+                    {r.original_name}
+                  </div>
+                  <div className="text-sm text-gray-600 mt-1">
+                    {r.ats_summary
+                      ? `Matched: ${r.ats_summary.matched.length}, Missing: ${r.ats_summary.missing.length}`
+                      : "No ATS summary yet."}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+      </div>
 
-        {/* Profile Fields */}
-        <div className="space-y-3 text-gray-700">
-          <label className="block text-sm text-gray-600 mb-1">Address</label>
-          <input
-            type="text"
-            name="address"
-            value={profile.address}
-            onChange={handleProfileChange}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-2"
-          />
+      {/* --- Right Quick Access --- */}
+      <div className="col-span-12 md:col-span-2">
+        <div className="bg-white shadow-md rounded-2xl p-6 sticky top-28 space-y-5 h-fit max-h-[700px] overflow-y-auto">
+          <h3 className="text-lg font-semibold text-indigo-600 border-b pb-2">
+            Quick Access
+          </h3>
 
-          <label className="block text-sm text-gray-600 mb-1">Institution</label>
-          <input
-            type="text"
-            name="institution"
-            value={profile.institution}
-            onChange={handleProfileChange}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-2"
-          />
-
-          <label className="block text-sm text-gray-600 mb-1">Skills</label>
-          <textarea
-            name="skills"
-            value={profile.skills}
-            onChange={handleProfileChange}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-2"
-            placeholder="e.g. Python, React, SQL..."
-          ></textarea>
-
-          <label className="block text-sm text-gray-600 mb-1">Resume</label>
-          <input
-            type="file"
-            name="resume"
-            onChange={handleProfileChange}
-            accept=".pdf,.doc,.docx"
-            className="mb-4"
-          />
-
-          <button
-            onClick={handleProfileSave}
-            className="w-full py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+          <a
+            href="/jobs-portal"
+            className="block w-full text-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
           >
-            Save Profile
-          </button>
+            Open Jobs Portal
+          </a>
+
+          <div>
+            <h4 className="font-semibold text-sm text-gray-700 mb-2">
+              My Resumes
+            </h4>
+            {resumes.length === 0 ? (
+              <p className="text-sm text-gray-500 italic">No resumes yet</p>
+            ) : (
+              <ul className="space-y-2">
+                {resumes.map((r) => (
+                  <li
+                    key={r.filename}
+                    className="text-sm text-gray-700 bg-gray-50 px-3 py-1.5 rounded-lg truncate"
+                    title={r.original_name}
+                  >
+                    {r.original_name}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div>
+            <h4 className="font-semibold text-sm text-gray-700 mb-2">
+              Bookmarked Jobs ({bookmarks.length})
+            </h4>
+            {bookmarks.length > 0 ? (
+              <ul className="space-y-2">
+                {bookmarks.map((b) => (
+                  <li
+                    key={b.job_id}
+                    className="text-sm text-gray-700 bg-gray-50 px-3 py-1.5 rounded-lg truncate"
+                    title={b.title}
+                  >
+                    {b.title}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-gray-500 italic">No bookmarks yet</p>
+            )}
+          </div>
         </div>
-      </aside>
-
-      {/* MAIN DASHBOARD */}
-      <main className="flex-1 bg-white shadow-md rounded-2xl p-8">
-        <h1 className="text-3xl font-bold text-gray-800 mb-6">
-          Welcome, {user.name || "Candidate"}!
-        </h1>
-
-        <section className="mb-10">
-          <h2 className="text-2xl font-semibold text-indigo-600 mb-4">ATS Feedback</h2>
-          <p className="text-gray-600">
-            Upload your resume to get AI-powered feedback on formatting, keywords,
-            and skill matching.
-          </p>
-        </section>
-
-        <section className="mb-10">
-          <h2 className="text-2xl font-semibold text-indigo-600 mb-4">Job Matches</h2>
-          <ul className="space-y-4">
-            <li className="p-4 border rounded-lg flex justify-between items-center">
-              <div>
-                <h3 className="font-semibold text-gray-800">Software Engineer</h3>
-                <p className="text-gray-600 text-sm">TechCorp · Remote</p>
-              </div>
-              <button className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
-                Apply Now
-              </button>
-            </li>
-            <li className="p-4 border rounded-lg flex justify-between items-center">
-              <div>
-                <h3 className="font-semibold text-gray-800">Data Analyst</h3>
-                <p className="text-gray-600 text-sm">DataWorks · Onsite</p>
-              </div>
-              <button className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
-                Apply Now
-              </button>
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-2xl font-semibold text-indigo-600 mb-4">Skill Insights</h2>
-          <p className="text-gray-600">Insights will appear after resume analysis.</p>
-        </section>
-      </main>
-
-      {/* RIGHT SIDEBAR */}
-      <aside className="w-1/5 bg-white shadow-md rounded-2xl p-6 h-fit sticky top-24 self-start">
-        <h2 className="text-xl font-semibold text-indigo-600 mb-4">Quick Access</h2>
-        <div className="space-y-3">
-          <button className="w-full py-2 bg-gray-100 hover:bg-indigo-50 rounded-lg text-gray-700 font-medium">
-            Applications
-          </button>
-          <button className="w-full py-2 bg-gray-100 hover:bg-indigo-50 rounded-lg text-gray-700 font-medium">
-            Security
-          </button>
-          <button className="w-full py-2 bg-gray-100 hover:bg-indigo-50 rounded-lg text-gray-700 font-medium">
-            Training Modules
-          </button>
-          <button className="w-full py-2 bg-gray-100 hover:bg-indigo-50 rounded-lg text-gray-700 font-medium">
-            Settings
-          </button>
-        </div>
-      </aside>
+      </div>
     </div>
   );
 }

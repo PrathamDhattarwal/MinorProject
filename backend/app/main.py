@@ -1,11 +1,14 @@
+# app/main.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api import auth
+from fastapi.staticfiles import StaticFiles
+from app.api import auth, resume, jobs, profile
+from app.api import users
 from app.database import init_db
 
 app = FastAPI(title="HireSync API")
 
-# CORS
+
 origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
 app.add_middleware(
     CORSMiddleware,
@@ -15,7 +18,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Startup event
+# mount uploads so resumes can be served
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
 @app.on_event("startup")
 async def startup_db_client():
     await init_db()
@@ -25,5 +30,9 @@ async def startup_db_client():
 async def root():
     return {"message": "HireSync API is running 🚀"}
 
-# Routers
+# routers
 app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.include_router(resume.router, prefix="/resume", tags=["resume"])
+app.include_router(users.router, prefix="/users", tags=["users"])
+app.include_router(jobs.router, prefix="/jobs", tags=["jobs"])
+app.include_router(profile.router, prefix="/profile", tags=["profile"])
