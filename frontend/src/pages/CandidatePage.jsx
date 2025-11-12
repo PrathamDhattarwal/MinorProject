@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import CandidateSidebar from "./CandidateSidebar";
+import CandidateInstitutionLink from "./CandidateInstitutionLink";
+
 
 const API_URL = "http://127.0.0.1:8000";
 
@@ -283,6 +285,9 @@ export default function CandidatePage() {
           )}
         </div>
 
+          {/* --- Institution Link Request --- */}
+          <CandidateInstitutionLink />
+          
         {/* --- ATS Summary Tile --- */}
         <div className="bg-white shadow-md rounded-2xl p-6 mt-6">
           <h2 className="text-lg font-semibold text-indigo-600 mb-3">

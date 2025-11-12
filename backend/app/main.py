@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.database import init_db
-from app.api import auth, resume, jobs, profile, users, institution
+from app.api import auth, resume, jobs, profile, users, institution, candidate
 
 
 app = FastAPI(title="HireSync API")
@@ -37,3 +37,4 @@ app.include_router(users.router, prefix="/users", tags=["users"])
 app.include_router(jobs.router, prefix="/jobs", tags=["jobs"])
 app.include_router(profile.router, prefix="/profile", tags=["profile"])
 app.include_router(institution.router)
+app.include_router(candidate.router)
