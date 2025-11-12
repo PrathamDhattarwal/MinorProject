@@ -1,14 +1,12 @@
 # app/api/institution.py
 
-from fastapi import APIRouter, HTTPException, Body
+from fastapi import APIRouter, HTTPException, Body, File, UploadFile
 from pydantic import BaseModel, EmailStr
 from datetime import datetime
 import app.database as database
-
+import os
 
 router = APIRouter(prefix="/institution", tags=["Institution"])
-
-print("Institution router loaded. database._db value:", database._db)
 
 # ---------- MODELS ----------
 
@@ -29,7 +27,6 @@ class ForwardResumeRequest(BaseModel):
 
 @router.get("/dashboard")
 async def get_institution_dashboard(email: str):
-    print("DEBUG _database._db object inside route:", database._db)
     """Dashboard summary for institution"""
     institution = await database._db.users.find_one({"email": email, "role": "institution"})
     if not institution:
@@ -189,3 +186,81 @@ async def get_institution_analytics(email: str):
     placement_rate = round((placed / total) * 100, 2) if total > 0 else 0
 
     return {"skills": skills_count, "placement_rate": placement_rate}
+
+# ---------- PROFILE MANAGEMENT ----------
+
+@router.get("/profile")
+async def get_institution_profile(email: str):
+    """Fetch institution profile details"""
+    institution = await database._db.users.find_one({"email": email, "role": "institution"})
+    if not institution:
+        raise HTTPException(status_code=404, detail="Institution not found")
+
+    profile = {
+        "name": institution.get("name"),
+        "user_name": institution.get("user_name", ""),
+        "email": institution.get("email"),
+        "description": institution.get("description", ""),
+        "address": institution.get("address", ""),
+        "contact": institution.get("contact", ""),
+        "logo_url": institution.get("logo_url", ""),
+        "created_at": institution.get("created_at"),
+    }
+    return profile
+
+@router.post("/profile/update")
+async def update_institution_profile(payload: dict):
+    """Update institution profile fields"""
+    # print("=== PROFILE UPDATE PAYLOAD ===")
+    # print(payload)
+
+    email = payload.get("email")
+    if not email:
+        raise HTTPException(status_code=400, detail="Missing email")
+
+    allowed_fields = ["name", "user_name", "description", "address", "contact", "logo_url"]
+    update_data = {k: v for k, v in payload.items() if k in allowed_fields and v is not None}
+
+    print("=== UPDATE DATA ===", update_data)
+
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No valid fields to update")
+
+    result = await database._db.users.update_one(
+        {"email": email, "role": "institution"},
+        {"$set": update_data}
+    )
+    print("=== UPDATE RESULT ===", result.modified_count)
+
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Institution not found")
+    else:
+        return {"message": "Profile updated successfully"}
+
+    return {"message": "Profile updated successfully"}
+
+
+UPLOAD_DIR = "uploads/institution_logos"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+@router.post("/profile/upload-logo")
+async def upload_logo(email: str, file: UploadFile = File(...)):
+    """Upload institution logo and save path in DB"""
+    if not email:
+        raise HTTPException(status_code=400, detail="Missing email")
+
+    ext = os.path.splitext(file.filename)[1]
+    filename = f"{email.replace('@', '_')}_logo{ext}"
+    filepath = os.path.join(UPLOAD_DIR, filename)
+
+    with open(filepath, "wb") as f:
+        f.write(await file.read())
+
+    logo_url = f"/uploads/institution_logos/{filename}"
+
+    await database._db.users.update_one(
+        {"email": email, "role": "institution"},
+        {"$set": {"logo_url": logo_url}}
+    )
+
+    return {"logo_url": logo_url, "message": "Logo uploaded successfully"}

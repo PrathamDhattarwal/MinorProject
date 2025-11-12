@@ -4,10 +4,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.database import init_db
 from app.api import auth, resume, jobs, profile, users, institution, candidate
-
+from fastapi.staticfiles import StaticFiles
+import os
 
 app = FastAPI(title="HireSync API")
 
+if not os.path.exists("uploads"):
+    os.makedirs("uploads")
+
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
 app.add_middleware(

@@ -23,31 +23,40 @@ export default function InstitutionPage() {
   
 // Central fetch function — receives both tab and email explicitly
   const fetchData = async (tab, instEmail) => {
-  //console.log("fetchData started", tab, email);
+  // Use whatever email is available
+  const targetEmail = instEmail || user?.email || localStorage.getItem("email");
+
   setActiveTab(tab);
   setLoading(true);
   setError("");
+
   try {
     let endpoint = "";
+
     switch (tab) {
       case "dashboard":
-        endpoint = `/institution/dashboard?email=${email}`;
+        endpoint = `/institution/dashboard?email=${targetEmail}`;
         break;
       case "requests":
-        endpoint = `/institution/requests?email=${email}`;
+        endpoint = `/institution/requests?email=${targetEmail}`;
         break;
       case "students":
-        endpoint = `/institution/students?email=${email}`;
+        endpoint = `/institution/students?email=${targetEmail}`;
         break;
       case "jobs":
         endpoint = `/institution/jobs`;
         break;
       case "analytics":
-        endpoint = `/institution/analytics?email=${email}`;
+        endpoint = `/institution/analytics?email=${targetEmail}`;
+        break;
+      case "profile":
+        endpoint = `/institution/profile?email=${targetEmail}`;
         break;
       default:
         break;
     }
+
+    if (!endpoint) return;
 
     const res = await fetch(`${API_URL}${endpoint}`, {
       headers: {
@@ -55,16 +64,19 @@ export default function InstitutionPage() {
         Authorization: `Bearer ${token}`,
       },
     });
-      if (!res.ok) throw new Error(await res.text());
-      const json = await res.json();
-      setData(json);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to fetch data");
-    } finally {
-      setLoading(false);
-    }
-  };
+
+    if (!res.ok) throw new Error(await res.text());
+    const json = await res.json();
+    console.log(`Fetched ${tab} data:`, json);
+    setData(json);
+  } catch (err) {
+    console.error(err);
+    setError("Failed to fetch data");
+  } finally {
+    setLoading(false);
+  }
+};
+
 
  useEffect(() => {
   // don't do anything while AuthContext still validating
@@ -140,6 +152,8 @@ export default function InstitutionPage() {
         return <RecruiterJobs data={data} />;
       case "analytics":
         return <Analytics data={data} />;
+      case "profile":
+        return <InstitutionProfile data={data} onSave={() => fetchData("profile", user.email)} />;
       default:
         return null;
     }
@@ -148,11 +162,11 @@ export default function InstitutionPage() {
  return (
   <div className="pt-20 max-w-7xl mx-auto px-6">
     <h1 className="text-3xl font-bold text-indigo-700 mb-6">
-      Welcome, {user?.name || "Institution"}
+       Welcome, {data.user_name || user?.name || "Institution"}
     </h1>
 
     <nav className="flex gap-3 mb-8 border-b pb-3">
-      {["dashboard", "requests", "students", "jobs", "analytics"].map((tab) => (
+      {["dashboard", "requests", "students", "jobs", "analytics", "profile"].map((tab) => (
         <button
           key={tab}
           //ref={(el) => console.log("button mount", tab, el)}
@@ -343,6 +357,212 @@ function Analytics({ data }) {
             <Tooltip />
           </PieChart>
         </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function InstitutionProfile({ data, onSave }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [form, setForm] = useState({});
+  const [uploading, setUploading] = useState(false);
+
+  // Always sync form with incoming data
+  useEffect(() => {
+    if (data) {
+      setForm({
+        name: data.name || "",
+        user_name: data.user_name || "",
+        description: data.description || "",
+        address: data.address || "",
+        contact: data.contact || "",
+        logo_url: data.logo_url || "",
+        email: data.email || "",
+      });
+    }
+  }, [data]);
+
+  const handleChange = (e) => {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const email = form.email || localStorage.getItem("email");
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`http://127.0.0.1:8000/institution/profile/upload-logo?email=${email}`, {
+        method: "POST",
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.detail || "Upload failed");
+      setForm((prev) => ({ ...prev, logo_url: json.logo_url }));
+      alert("Logo uploaded successfully!");
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSave = async () => {
+  console.log("Saving profile...", form);
+  try {
+    // Always fetch email from localStorage, not from form or props
+    const email = localStorage.getItem("email");
+    if (!email || email === "undefined" || email === "null") {
+      alert("Session error: no email found. Please log in again.");
+      return;
+    }
+
+    // Explicitly define the request body instead of spreading form
+    const payload = {
+      email,                            // always include
+      name: form.name || "",
+      user_name: form.user_name || "",
+      description: form.description || "",
+      address: form.address || "",
+      contact: form.contact || "",
+      logo_url: form.logo_url || "",
+    };
+
+    console.log("Sending payload:", payload);
+
+    const res = await fetch("http://127.0.0.1:8000/institution/profile/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    console.log("Response status:", res.status);
+    const json = await res.json();
+    console.log("Response body:", json);
+
+    if (!res.ok) throw new Error(json.detail || "Update failed");
+
+    alert("Profile updated successfully!");
+    await onSave?.(); // Refetch new data before closing edit mode
+    setIsEditing(false);
+  } catch (err) {
+    console.error("Save failed:", err);
+    alert(err.message);
+  }
+};
+
+  // View Mode
+  if (!isEditing) {
+    return (
+      <div className="bg-white shadow rounded-xl p-6">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold text-indigo-600">Institution Profile</h2>
+          <button
+            onClick={() => setIsEditing(true)}
+            className="px-4 py-1 bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
+          >
+            Edit
+          </button>
+        </div>
+
+        <div className="flex flex-col md:flex-row gap-6">
+          <div className="flex-shrink-0">
+            <img
+              src={form.logo_url || "/default-logo.png"}
+              alt="Institution Logo"
+              className="w-32 h-32 rounded-lg object-cover border"
+            />
+          </div>
+
+          <div className="flex-1 space-y-3">
+            <p><strong>Institution Name:</strong> {form.name || "—"}</p>
+            <p><strong>User Name:</strong> {form.user_name || "—"}</p>
+            <p><strong>Email:</strong> {form.email}</p>
+            <p><strong>Address:</strong> {form.address || "—"}</p>
+            <p><strong>Contact:</strong> {form.contact || "—"}</p>
+            <p><strong>Description:</strong> {form.description || "—"}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Edit Mode
+  return (
+    <div className="bg-white shadow rounded-xl p-6">
+      <h2 className="text-xl font-semibold text-indigo-600 mb-4">Edit Institution Profile</h2>
+      <div className="flex flex-col md:flex-row gap-6">
+        <div className="flex-shrink-0">
+          <img
+            src={form.logo_url || "/default-logo.png"}
+            alt="Institution Logo"
+            className="w-32 h-32 rounded-lg object-cover border mb-2"
+          />
+          <input type="file" accept="image/*" onChange={handleLogoUpload} />
+          {uploading && <p className="text-sm text-gray-500">Uploading...</p>}
+        </div>
+
+        <div className="flex-1 space-y-4">
+          <input
+            name="name"
+            placeholder="Institution Name"
+            value={form.name}
+            onChange={handleChange}
+            className="border rounded-lg px-4 py-2 w-full"
+          />
+
+          <input
+            name="user_name"
+            placeholder="User Name"
+            value={form.user_name}
+            onChange={handleChange}
+            className="border rounded-lg px-4 py-2 w-full"
+          />
+
+          <input
+            name="address"
+            placeholder="Address"
+            value={form.address}
+            onChange={handleChange}
+            className="border rounded-lg px-4 py-2 w-full"
+          />
+
+          <input
+            name="contact"
+            placeholder="Contact"
+            value={form.contact}
+            onChange={handleChange}
+            className="border rounded-lg px-4 py-2 w-full"
+          />
+
+          <textarea
+            name="description"
+            placeholder="Description"
+            value={form.description}
+            onChange={handleChange}
+            rows="3"
+            className="border rounded-lg px-4 py-2 w-full"
+          />
+
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={handleSave}
+              className="px-5 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsEditing(false)}
+              className="px-5 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
