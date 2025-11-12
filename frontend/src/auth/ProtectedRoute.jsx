@@ -5,6 +5,8 @@ import { AuthContext } from "./AuthContext";
 export default function ProtectedRoute({ children, role }) {
   const { token, user, loading } = useContext(AuthContext);
 
+  //console.log("ProtectedRoute render", role, token, user);
+
   // While validating token, don't render anything (avoids flash/redirect)
   if (loading) return null; // could replace with a spinner
 
@@ -20,4 +22,5 @@ export default function ProtectedRoute({ children, role }) {
   }
 
   return children;
+  
 }

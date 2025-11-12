@@ -20,47 +20,38 @@ export function AuthProvider({ children }) {
 
   // Validate token with backend /auth/me whenever token changes
   useEffect(() => {
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
+  // skip if no token
+  if (!token) {
+    setUser(null);
+    setLoading(false);
+    return;
+  }
 
-    setLoading(true);
-    (async () => {
-      try {
-        const res = await fetch("http://127.0.0.1:8000/auth/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) {
-          // invalid token => clear
-          localStorage.removeItem("token");
-          localStorage.removeItem("role");
-          localStorage.removeItem("name");
-          setToken(null);
-          setUser(null);
-          setLoading(false);
-          return;
-        }
-        const data = await res.json();
-        const role = data.role || localStorage.getItem("role");
-        const name = data.name || localStorage.getItem("name");
-        setUser({ role, name });
-        // ensure localStorage sync
-        if (role) localStorage.setItem("role", role);
-        if (name) localStorage.setItem("name", name);
-        setLoading(false);
-      } catch (err) {
-        console.error("Auth validation failed:", err);
-        localStorage.removeItem("token");
-        localStorage.removeItem("role");
-        localStorage.removeItem("name");
-        setToken(null);
-        setUser(null);
-        setLoading(false);
-      }
-    })();
-  }, [token]);
+  // skip if already validated this token
+  if (user && !loading) return;
+
+  setLoading(true);
+  (async () => {
+    try {
+      const res = await fetch("http://127.0.0.1:8000/auth/me", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Invalid token");
+      const data = await res.json();
+      const role = data.role || localStorage.getItem("role");
+      const name = data.name || localStorage.getItem("name");
+      setUser({ role, name });
+    } catch (err) {
+      console.error("Auth validation failed:", err);
+      localStorage.clear();
+      setToken(null);
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  })();
+  // only run once per token
+}, [token]);
 
   // call this after successful login
   const login = (newToken, role = null, name = null) => {

@@ -30,7 +30,7 @@ export default function CandidateAuth() {
     try {
       const endpoint = isLogin ? "/login" : "/register";
       const body = isLogin
-        ? { email: formData.email, password: formData.password }
+        ? { email: formData.email, password: formData.password, role: "candidate" }
         : { ...formData, role: "candidate" };
 
       const res = await fetch(`${API_URL}${endpoint}`, {
@@ -38,6 +38,12 @@ export default function CandidateAuth() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+
+      if (res.status === 403) {
+        const data = await res.json();
+        alert(data.detail); // Shows: "This account is registered as a 'candidate', not an 'institution'."
+        return;
+      }
 
       if (!res.ok) {
         const data = await res.json();

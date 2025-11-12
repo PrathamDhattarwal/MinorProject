@@ -13,12 +13,13 @@ export default function InstitutionAuth() {
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      navigate("/institution");
-    }
-  }, [navigate]);
+ useEffect(() => {
+  const token = localStorage.getItem("token");
+  const role = localStorage.getItem("role");
+  if (token && role === "institution") {
+    navigate("/institution", { replace: true });
+  }
+}, []);
 
   const toggleForm = () => {
     setIsLogin(!isLogin);
@@ -35,7 +36,7 @@ export default function InstitutionAuth() {
     try {
       const endpoint = isLogin ? "/login" : "/register";
       const body = isLogin
-        ? { email: formData.email, password: formData.password }
+        ? { email: formData.email, password: formData.password,role: "institution" }
         : { ...formData, role: "institution" };
 
       const res = await fetch(`${API_URL}${endpoint}`, {
@@ -43,6 +44,12 @@ export default function InstitutionAuth() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+
+      if (res.status === 403) {
+        const data = await res.json();
+        alert(data.detail); // Shows: "This account is registered as a 'candidate', not an 'institution'."
+        return;
+      }
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -52,6 +59,7 @@ export default function InstitutionAuth() {
       const data = await res.json();
 
       if (isLogin) {
+        localStorage.setItem("email", formData.email);
         login(data.access_token, "institution", formData.name || "");
         navigate("/institution");
       } else {

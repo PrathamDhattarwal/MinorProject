@@ -1,0 +1,34 @@
+[
+  {
+    "job_id": "J001",
+    "title": "Frontend Developer",
+    "company": "TechCorp",
+    "location": "Remote",
+    "description": "Develop modern UIs using React, Tailwind, and Vite. Collaborate with backend teams to integrate APIs.",
+    "skills_required": ["React", "JavaScript", "CSS", "UI/UX"]
+  },
+  {
+    "job_id": "J002",
+    "title": "Backend Engineer",
+    "company": "DataFlow Inc.",
+    "location": "Bangalore",
+    "description": "Design and build REST APIs using FastAPI and MongoDB. Optimize performance and reliability.",
+    "skills_required": ["FastAPI", "MongoDB", "Python", "REST"]
+  },
+  {
+    "job_id": "J003",
+    "title": "Machine Learning Engineer",
+    "company": "AI Labs",
+    "location": "Pune",
+    "description": "Work on NLP and ML models, build pipelines, and deploy models into production systems.",
+    "skills_required": ["Python", "scikit-learn", "NLP", "TensorFlow"]
+  },
+  {
+    "job_id": "J004",
+    "title": "DevOps Specialist",
+    "company": "CloudSphere",
+    "location": "Hyderabad",
+    "description": "Automate deployments and manage CI/CD pipelines for scalable cloud applications.",
+    "skills_required": ["Docker", "Kubernetes", "CI/CD", "AWS"]
+  }
+]

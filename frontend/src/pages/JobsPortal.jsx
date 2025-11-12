@@ -19,24 +19,51 @@ export default function JobsPortal() {
     if (res.ok) setBookmarks(data.bookmarks || []);
   };
 
-    const handleBookmark = async (job) => {
-    const already = bookmarks.some((b) => b.job_id === job.job_id);
-    const endpoint = already ? "unbookmark" : "bookmark";
+  const getJobId = (job) => job.job_id || job._id || job.title;
+  const handleBookmark = async (job) => {
+  const jobId = getJobId(job);
+  const already = bookmarks.some((b) => b.job_id === jobId);
+  const endpoint = already ? "unbookmark" : "bookmark";
+
+  // Optimistic UI update
+  setBookmarks((prev) => {
+    if (already) {
+      // Remove immediately for unbookmark
+      return prev.filter((b) => b.job_id !== jobId);
+    } else {
+      // Add immediately for bookmark
+      return [...prev, { job_id: jobId, title: job.title }];
+    }
+  });
+
+  try {
     const res = await fetch(`${API_URL}/jobs/${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         email,
-        job_id: job.job_id,
+        job_id: jobId,
         title: job.title,
         company: job.company,
         description: job.description,
       }),
     });
+
     if (res.ok) {
+      const data = await res.json();
+      // Sync state with backend’s actual bookmarks
+      setBookmarks(data.bookmarks || []);
+    } else {
+      console.error("Bookmark request failed", await res.text());
+      // Rollback optimistic update on failure
       fetchBookmarks();
     }
-  };
+  } catch (err) {
+    console.error("Error updating bookmark:", err);
+    fetchBookmarks(); // fallback sync on error
+  }
+};
+
 
   useEffect(() => {
     fetchJobs();
@@ -48,34 +75,45 @@ export default function JobsPortal() {
       <h1 className="text-3xl font-bold text-indigo-600 mb-8">Jobs Portal</h1>
       <div className="grid gap-6">
         {jobs.map((job) => {
-          const isBookmarked = bookmarks.some((b) => b.job_id === job.job_id);
+          const jobId = getJobId(job);
+          const isBookmarked = bookmarks.some((b) => b.job_id === jobId);
+
           return (
             <div
-              key={job.job_id}
+              key={jobId}
               className="p-6 bg-white shadow-md rounded-2xl hover:shadow-lg transition"
             >
               <div className="flex justify-between items-start">
                 <div>
-                  <h2 className="text-xl font-semibold text-gray-800">
-                    {job.title}
-                  </h2>
+                  <h2 className="text-xl font-semibold text-gray-800">{job.title}</h2>
                   <p className="text-gray-600 mb-2">{job.company}</p>
                   <p className="text-gray-500 text-sm">{job.description}</p>
                 </div>
+
                 <button
                   onClick={() => handleBookmark(job)}
-                  className={`px-4 py-2 rounded-lg font-medium transition ${
+                  className={`px-4 py-2 rounded-lg font-medium transition flex items-center gap-2 ${
                     isBookmarked
-                      ? "bg-red-500 text-white hover:bg-red-600"
+                      ? "bg-yellow-500 text-white hover:bg-yellow-600"
                       : "bg-indigo-600 text-white hover:bg-indigo-700"
                   }`}
                 >
-                  {isBookmarked ? "Remove" : "Bookmark"}
+                  {isBookmarked ? (
+                    <>
+                      <span>★</span>
+                      <span>Unbookmark</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>☆</span>
+                      <span>Bookmark</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
           );
-        })}
+        })} 
       </div>
     </div>
   );

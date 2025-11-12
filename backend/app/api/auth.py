@@ -32,12 +32,30 @@ async def login(user: UserLogin):
     if not db_user:
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
+    # --- ROLE VALIDATION FIX ---
+    # Ensure that login role is included in request
+    if not hasattr(user, "role") or not user.role:
+        raise HTTPException(status_code=400, detail="Missing user role")
+
+    # Check if role matches what’s stored in DB
+    if db_user.get("role") != user.role:
+        raise HTTPException(
+            status_code=403,
+            detail=f"This account is registered as a '{db_user.get('role')}', not a '{user.role}'."
+        )
+
     token = create_access_token({
         "sub": db_user["email"],
         "role": db_user["role"]
     })
 
-    return {"access_token": token, "token_type": "bearer"}
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "role": db_user["role"],
+        "email": db_user["email"],
+        "name": db_user.get("name", "")
+    }
 
 
 # ✅ Current user route
